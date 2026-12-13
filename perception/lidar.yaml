@@ -1,0 +1,30 @@
+# 상단 라이다 (YDLIDAR X4 PRO) 설정 — lidar.py, lidar_diag.py가 읽는다.
+# 카메라 설정(config.yaml)과 별도 파일이라 카메라 보정값은 건드리지 않는다.
+
+port: auto            # auto = /dev/serial/by-id에서 라이다(CP2102, Silicon Labs)를 찾음. 직접: /dev/serial/by-id/usb-Silicon_Labs_...
+baud: 128000          # X4 PRO 데이터시트 값
+
+mount:
+  x_m: 0.07           # 차량 중심 → 라이다 회전 중심, 전방 + (m). 12-04 실측 7.0 cm
+  y_m: 0.0            # 왼쪽 + (m)
+  # 라이다 0°(제품상 '모터 쪽 정면')가 차량 전방에서 반시계로 몇 도인지.
+  # 비워 두면(null) 라이다를 지도에 안 씀 → lidar_diag.py --write 로 구해서 채움
+  yaw_deg: null
+
+clockwise: false      # 각도가 늘어나는 방향. 데이터시트는 시계방향이지만 우리 차 실측(12-04 --watch)은 반시계 → false.
+                      # 바꾸면 lidar_diag.py --find-yaw --write 를 다시 해야 함
+
+min_range_m: 0.12     # X4 PRO 최소 측정 거리
+max_range_m: 1.5      # 이보다 먼 점은 버림 (주차 지도 범위 밖)
+
+# 차체 영역 [x_min, x_max, y_min, y_max] (m, 차량 중심 기준). 이 안에 찍힌 점은 차 자신(카메라 막대·전선)으로 보고 버림.
+# 차 길이 20 cm, 폭 15 cm, 앞쪽 카메라 막대(렌즈 12.5 cm) + 여유
+self_box_m: [-0.15, 0.18, -0.11, 0.11]
+
+# 측정 품질 비트 (거리 하위 2비트): 2 = 거울 반사 간섭, 3 = 햇빛 간섭 → 버림
+drop_flags: [2, 3]
+
+# 정지할 때마다 새로 도는 바퀴를 몇 개 모을지, 그중 몇 바퀴에 모두 찍혀야 장애물로 볼지 (한 번 튄 점 거르기)
+scans: 2
+min_scans: 2
+timeout_s: 1.5        # 이 안에 새 바퀴를 못 모으면 이번 정지에서는 라이다를 건너뜀 (초음파만)

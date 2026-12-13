@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mega + 라즈베리 파이 배선도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 조립 설명서. 차분하고 정확하게, 초보자가 한 줄씩 따라 하도록
+   IDEA: Uno 단독 배선도와 같은 계열의 회로도 시트
+   PICTURE: 전원·데이터·센서가 한 장에 들어간 회로도, 그 아래 Mega 실제 핀 위치
+   COLOUR and TYPE: 배터리 빨강, 5 V 주황, GND 진회색, 신호 파랑·청록·보라 / IBM Plex Sans KR + Plex Mono
+   LAYOUT: 780px 한 단, 회로도는 휴대폰에서 옆으로 스크롤 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f4f7,#0f131a);--card:light-dark(#fff,#171d27);--ink:light-dark(#18202e,#e7ebf2);
+  --muted:light-dark(#5d6779,#9ba6b9);--line:light-dark(#d6dce6,#2b3443);--board:light-dark(#f6f7f9,#121821);
+  --bat:light-dark(#c23a2b,#f0705f);--v5:light-dark(#cf7608,#f0a540);--gnd:light-dark(#1c222d,#cdd4df);
+  --sda:light-dark(#2b5fb4,#78a4f2);--scl:light-dark(#0f8a8a,#4fd1c5);--trig:light-dark(#2f8a3a,#6fcf7a);
+  --echo:light-dark(#7b3fb0,#b98af0);--cable:light-dark(#2d3b5d,#93a7cc);--accent:light-dark(#cf7608,#f0a540);
+  --pcb:light-dark(#dfe9f5,#15263b);--pcb-edge:light-dark(#2f5f96,#4f86c6);--hl:light-dark(#fff1d6,#3a2c12);
+  --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);overflow-x:clip}
+main{max-width:820px;margin:0 auto;padding:28px 18px 64px;display:flex;flex-direction:column;gap:40px}
+section{display:flex;flex-direction:column;gap:12px}
+h1{font-size:clamp(28px,5.5vw,40px);line-height:1.15;margin:4px 0 10px;text-wrap:balance}
+h2{font-size:21px;line-height:1.35;margin:0;text-wrap:balance}
+h3{font-size:16px;margin:0}
+p{margin:0}.lede{color:var(--muted);max-width:64ch}.note{font-size:14.5px;color:var(--muted);max-width:68ch}
+.mono{font-family:var(--mono);font-weight:600}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.flow i{font-style:normal;color:var(--muted);font-family:var(--mono);font-size:12.5px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.scroll{overflow-x:auto}.scroll svg{display:block;min-width:760px;width:100%;height:auto}
+figcaption{font-size:13.5px;color:var(--muted);padding:8px 4px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--muted);padding:8px 4px 0}
+.legend b{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13.5px;color:var(--muted);font-weight:600;background:var(--board)}
+tr:last-child td{border-bottom:0}
+td .mono{white-space:nowrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.card p{font-size:14.5px;color:var(--muted)}
+.warn{border-color:var(--bat)}.warn h3{color:var(--bat)}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px}
+ol.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px 12px 52px;position:relative}
+ol.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font:600 14px/26px var(--mono);text-align:center}
+ol.steps li b{display:block;margin-bottom:2px}
+ol.steps li span{font-size:14.5px;color:var(--muted)}
+ul.check{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+ul.check li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+ul.check input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--accent)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+svg text{font-family:var(--font)}svg .m{font-family:var(--mono);font-weight:600}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7em;color:var(--muted);font-size:12.5px}.stack td:empty{display:none}}
+@media print{figure,.card,ol.steps li,ul.check li,tr,details{break-inside:avoid}h2{break-after:avoid}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{opacity:.35}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<header>
+<h1>Arduino Mega + 라즈베리 파이 배선도</h1>
+<p class="lede">배터리 하나로 모터, 라즈베리 파이, Mega를 모두 움직입니다. 판단 모듈의 명령은 파이를 거쳐 USB 케이블로 Mega에 들어가고, Mega가 모터 드라이버와 센서를 직접 다룹니다. 초음파 센서 배선은 Uno 버전과 같고, <b>자이로(MPU-6050)만 A4/A5에서 20/21번으로 옮깁니다.</b> Mega에는 배터리 전원을 DC 잭으로도 넣어, 파이가 꺼지거나 USB가 빠져도 Mega가 차를 세울 수 있게 합니다.</p>
+</header>
+
+<section>
+<h2>신호가 지나가는 길</h2>
+<div class="flow"><span>판단 모듈 (다른 파트)</span><i>TCP 5000 · JSON</i><span>mcu_bridge (C, 라즈베리 파이)</span><i>USB 115200 bps · CRC16</i><span>Mega (rc_mega)</span><i>I²C 0x26</i><span>Yahboom 드라이버</span><i>→</i><span>모터 4개</span></div>
+<p class="note">제어 모듈은 Mega 펌웨어(Arduino)와 mcu_bridge(C) 두 부분입니다. 판단 모듈을 파이에서 돌리면 127.0.0.1, 노트북에서 돌리면 파이의 Wi-Fi 주소로 mcu_bridge에 연결합니다.</p>
+</section>
+
+<section>
+<h2>전체 회로도</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 960 520" role="img" aria-label="배터리, 퓨즈, 모터 드라이버, XL4015, 라즈베리 파이 4, Arduino Mega, MPU-6050, 초음파 센서 두 개의 연결">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--line)" stroke-width="2"/></pattern></defs>
+<g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <!-- battery + -->
+  <path d="M170 55H185M215 55H240M300 55H380" stroke="var(--bat)"/>
+  <path d="M340 55V150H270V200" stroke="var(--bat)"/>
+  <!-- battery - -->
+  <path d="M170 92H185M215 92H333A7 7 0 0 1 347 92H380" stroke="var(--gnd)"/>
+  <path d="M230 92V200" stroke="var(--gnd)"/>
+  <!-- battery -> Mega DC jack (퓨즈 뒤 +, 배터리 -) -->
+  <path d="M340 150H352V456H380" stroke="var(--bat)"/>
+  <path d="M366 92V440H380" stroke="var(--gnd)"/>
+  <!-- XL4015 -> Pi -->
+  <path d="M520 72H600" stroke="var(--v5)" stroke-width="6"/>
+  <!-- Pi USB-A -> Mega USB-B -->
+  <path d="M700 170V212H660V240" stroke="var(--cable)" stroke-width="6"/>
+  <!-- driver I2C -> Mega (AREF 옆 SDA/SCL) -->
+  <path d="M300 262H380" stroke="var(--gnd)"/>
+  <path d="M300 282H380" stroke="var(--sda)"/>
+  <path d="M300 302H380" stroke="var(--scl)"/>
+  <path d="M300 322H318" stroke="var(--v5)" stroke-dasharray="4 4"/>
+  <!-- rails -->
+  <path d="M740 262V430" stroke="var(--v5)"/>
+  <path d="M760 280V469" stroke="var(--gnd)"/>
+  <path d="M700 262H790M740 355H790M740 430H790" stroke="var(--v5)"/>
+  <path d="M700 280H790M760 394H790M760 469H790" stroke="var(--gnd)"/>
+  <!-- signals -->
+  <path d="M700 298H790" stroke="var(--scl)"/>
+  <path d="M700 316H790" stroke="var(--sda)"/>
+  <path d="M700 368H790M700 443H790" stroke="var(--trig)"/>
+  <path d="M700 381H790M700 456H790" stroke="var(--echo)"/>
+  <!-- motors -->
+  <path d="M80 380V410M140 380V410M200 380V410M260 380V410" stroke="var(--cable)" stroke-width="4"/>
+  <!-- perception / judge (reference) -->
+  <path d="M800 48H830M800 128H830" stroke="var(--muted)" stroke-dasharray="5 5"/>
+</g>
+<g fill="var(--ink)">
+  <circle cx="340" cy="55" r="5" fill="var(--bat)"/><circle cx="230" cy="92" r="5" fill="var(--gnd)"/>
+  <circle cx="340" cy="150" r="5" fill="var(--bat)"/><circle cx="366" cy="92" r="5" fill="var(--gnd)"/>
+  <circle cx="740" cy="262" r="4.5" fill="var(--v5)"/><circle cx="740" cy="355" r="4.5" fill="var(--v5)"/><circle cx="740" cy="430" r="4.5" fill="var(--v5)"/>
+  <circle cx="760" cy="280" r="4.5" fill="var(--gnd)"/><circle cx="760" cy="394" r="4.5" fill="var(--gnd)"/><circle cx="760" cy="469" r="4.5" fill="var(--gnd)"/>
+</g>
+<!-- boxes -->
+<g stroke-width="2">
+  <rect x="20" y="28" width="150" height="86" rx="8" fill="var(--card)" stroke="var(--bat)"/>
+  <rect x="185" y="40" width="30" height="66" rx="4" fill="var(--board)" stroke="var(--line)"/>
+  <rect x="240" y="44" width="60" height="22" rx="11" fill="var(--hl)" stroke="var(--bat)"/>
+  <rect x="380" y="30" width="140" height="80" rx="8" fill="var(--pcb)" stroke="var(--pcb-edge)"/>
+  <rect x="600" y="20" width="200" height="150" rx="10" fill="var(--pcb)" stroke="var(--pcb-edge)"/>
+  <rect x="830" y="22" width="120" height="52" rx="8" fill="url(#hatch)" stroke="var(--muted)" stroke-dasharray="5 4"/>
+  <rect x="830" y="100" width="120" height="58" rx="8" fill="url(#hatch)" stroke="var(--muted)" stroke-dasharray="5 4"/>
+  <rect x="30" y="200" width="270" height="180" rx="10" fill="var(--pcb)" stroke="var(--pcb-edge)"/>
+  <rect x="380" y="240" width="320" height="240" rx="10" fill="var(--pcb)" stroke="var(--pcb-edge)"/>
+  <rect x="790" y="244" width="150" height="88" rx="8" fill="var(--card)" stroke="var(--sda)"/>
+  <rect x="790" y="344" width="150" height="60" rx="8" fill="var(--card)" stroke="var(--trig)"/>
+  <rect x="790" y="419" width="150" height="60" rx="8" fill="var(--card)" stroke="var(--trig)"/>
+  <rect x="40" y="410" width="250" height="56" rx="8" fill="var(--card)" stroke="var(--line)"/>
+</g>
+<g font-size="14" fill="var(--ink)">
+  <text x="34" y="54" font-weight="700">3S LiPo 배터리</text><text x="34" y="74" font-size="12.5" fill="var(--muted)">11.1 V · 2200 mAh</text>
+  <text x="152" y="60" class="m" font-size="13" fill="var(--bat)">+</text><text x="152" y="97" class="m" font-size="13">−</text>
+  <text x="200" y="128" font-size="11.5" fill="var(--muted)" text-anchor="middle">T플러그</text>
+  <text x="270" y="59" class="m" font-size="12" text-anchor="middle" fill="var(--bat)">10 A</text>
+  <text x="270" y="36" font-size="11.5" fill="var(--muted)" text-anchor="middle">블레이드 퓨즈</text>
+  <text x="450" y="56" font-weight="700" text-anchor="middle">XL4015</text><text x="450" y="76" font-size="12" fill="var(--muted)" text-anchor="middle">강압 컨버터</text>
+  <text x="450" y="96" class="m" font-size="12" fill="var(--v5)" text-anchor="middle">출력 5.1 V</text>
+  <text x="560" y="64" font-size="11.5" fill="var(--v5)" text-anchor="middle">USB-C</text>
+  <text x="700" y="48" font-weight="700" text-anchor="middle">Raspberry Pi 4</text>
+  <text x="700" y="70" font-size="12.5" fill="var(--muted)" text-anchor="middle">mcu_bridge (C) · 판단 모듈</text>
+  <text x="700" y="160" font-size="11.5" fill="var(--muted)" text-anchor="middle">USB-A 포트</text>
+  <text x="890" y="44" font-size="12" text-anchor="middle">라이다 · 카메라</text><text x="890" y="62" font-size="11" fill="var(--muted)" text-anchor="middle">인지 파트 (참고)</text>
+  <text x="890" y="124" font-size="12" text-anchor="middle">판단 PC (선택)</text><text x="890" y="142" font-size="11" fill="var(--muted)" text-anchor="middle">Wi-Fi · TCP 5000</text>
+  <text x="712" y="200" font-size="11.5" fill="var(--cable)">USB 케이블: 데이터</text>
+  <text x="165" y="226" font-weight="700" text-anchor="middle">Yahboom 4채널 드라이버</text>
+  <text x="165" y="246" font-size="12" fill="var(--muted)" text-anchor="middle">I²C 0x26 · 배터리 전원 단자</text>
+  <text x="276" y="194" class="m" font-size="11" fill="var(--bat)">VIN+</text><text x="224" y="194" class="m" font-size="11" text-anchor="end">GND</text>
+  <g class="m" font-size="11.5" text-anchor="end"><text x="294" y="266">GND</text><text x="294" y="286" fill="var(--sda)">SDA</text><text x="294" y="306" fill="var(--scl)">SCL</text><text x="294" y="326" fill="var(--v5)">5V</text></g>
+  <text x="324" y="327" font-size="13" fill="var(--bat)">✕</text>
+  <text x="294" y="344" font-size="11" fill="var(--bat)" text-anchor="end">5V 선은 연결 안 함</text>
+  <text x="165" y="358" font-size="12" fill="var(--muted)" text-anchor="middle">M1 · M2 · M3 · M4 모터 단자</text>
+  <text x="80" y="436" class="m" font-size="12" text-anchor="middle">M1</text><text x="140" y="436" class="m" font-size="12" text-anchor="middle">M2</text><text x="200" y="436" class="m" font-size="12" text-anchor="middle">M3</text><text x="260" y="436" class="m" font-size="12" text-anchor="middle">M4</text>
+  <text x="80" y="454" font-size="11" fill="var(--muted)" text-anchor="middle">왼뒤</text><text x="140" y="454" font-size="11" fill="var(--muted)" text-anchor="middle">오른뒤</text><text x="200" y="454" font-size="11" fill="var(--muted)" text-anchor="middle">왼앞</text><text x="260" y="454" font-size="11" fill="var(--muted)" text-anchor="middle">오른앞</text>
+  <text x="540" y="268" font-weight="700" text-anchor="middle">Arduino Mega 2560</text>
+  <text x="540" y="288" font-size="12" fill="var(--muted)" text-anchor="middle">rc_mega · CH340 USB</text>
+  <text x="660" y="256" font-size="11" fill="var(--cable)" text-anchor="middle">USB-B</text>
+  <g class="m" font-size="11" ><text x="386" y="266">GND</text><text x="386" y="286" fill="var(--sda)">SDA</text><text x="386" y="306" fill="var(--scl)">SCL</text></g>
+  <text x="386" y="324" font-size="10.5" fill="var(--muted)">AREF 옆 칸</text>
+  <g class="m" font-size="11"><text x="386" y="444" fill="var(--gnd)">DC 잭 −</text><text x="386" y="460" fill="var(--bat)">DC 잭 + (가운데)</text></g>
+  <g class="m" font-size="11" text-anchor="end"><text x="694" y="266" fill="var(--v5)">5V</text><text x="694" y="284">GND</text><text x="694" y="302" fill="var(--scl)">21 SCL</text><text x="694" y="320" fill="var(--sda)">20 SDA</text><text x="694" y="372" fill="var(--trig)">D4</text><text x="694" y="385" fill="var(--echo)">D2</text><text x="694" y="447" fill="var(--trig)">D5</text><text x="694" y="460" fill="var(--echo)">D3</text></g>
+  <text x="540" y="400" font-size="11.5" fill="var(--muted)" text-anchor="middle">AREF 옆 SDA/SCL과 20/21은 보드 안에서 같은 선</text>
+  <text x="750" y="250" font-size="10.5" fill="var(--muted)" text-anchor="middle">브레드보드</text>
+  <text x="865" y="266" font-weight="700" text-anchor="middle">MPU-6050</text>
+  <g class="m" font-size="11"><text x="796" y="266" fill="var(--v5)">VCC</text><text x="796" y="284">GND</text><text x="796" y="302" fill="var(--scl)">SCL</text><text x="796" y="320" fill="var(--sda)">SDA</text></g>
+  <text x="900" y="300" font-size="11" fill="var(--muted)" text-anchor="middle">X축 = 차 앞</text>
+  <text x="878" y="368" font-weight="700" text-anchor="middle">US-100 전방</text>
+  <g class="m" font-size="10.5"><text x="796" y="359" fill="var(--v5)">VCC</text><text x="796" y="372" fill="var(--trig)">Trig</text><text x="796" y="385" fill="var(--echo)">Echo</text><text x="796" y="398">GND</text></g>
+  <text x="878" y="443" font-weight="700" text-anchor="middle">US-100 후방</text>
+  <g class="m" font-size="10.5"><text x="796" y="434" fill="var(--v5)">VCC</text><text x="796" y="447" fill="var(--trig)">Trig</text><text x="796" y="460" fill="var(--echo)">Echo</text><text x="796" y="473">GND</text></g>
+  <text x="878" y="392" font-size="10.5" fill="var(--muted)" text-anchor="middle">점퍼 뺌 (펄스)</text><text x="878" y="467" font-size="10.5" fill="var(--muted)" text-anchor="middle">점퍼 뺌 (펄스)</text>
+</g>
+</svg>
+</div>
+<div class="legend"><span><b style="background:var(--bat)"></b>배터리 +</span><span><b style="background:var(--gnd)"></b>GND</span><span><b style="background:var(--v5)"></b>5 V</span><span><b style="background:var(--sda)"></b>SDA</span><span><b style="background:var(--scl)"></b>SCL</span><span><b style="background:var(--trig)"></b>Trig</span><span><b style="background:var(--echo)"></b>Echo</span><span><b style="background:var(--cable)"></b>USB·모터 케이블</span></div>
+<figcaption>점선 상자는 다른 파트 장치로, 참고로만 그렸습니다. 선 색은 기능 구분용이라 실제 전선 색과 달라도 됩니다. 꽂을 때는 보드에 인쇄된 이름을 기준으로 하세요.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2>Mega에서 핀 위치 (받은 보드 기준)</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 900 830" role="img" aria-label="받은 Arduino Mega 2560 호환 보드를 USB 단자가 오른쪽 위에 오게 놓고 본 모습과 사용하는 핀">
+<rect x="300" y="90" width="340" height="690" rx="12" fill="var(--pcb)" stroke="var(--pcb-edge)" stroke-width="2"/>
+<circle cx="340" cy="168" r="6" fill="var(--board)" stroke="var(--line)"/>
+<circle cx="600" cy="176" r="6" fill="var(--board)" stroke="var(--line)"/>
+<circle cx="345" cy="700" r="6" fill="var(--board)" stroke="var(--line)"/>
+<circle cx="480" cy="700" r="6" fill="var(--board)" stroke="var(--line)"/>
+<rect x="318" y="38" width="72" height="112" rx="6" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+<circle cx="354" cy="122" r="11" fill="var(--board)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="354" cy="122" r="3" fill="var(--ink)"/>
+<text x="354" y="72" font-size="13" font-weight="700" text-anchor="middle" fill="var(--ink)">DC 잭</text>
+<rect x="404" y="98" width="34" height="24" rx="2" fill="var(--board)" stroke="var(--muted)"/><rect x="411" y="91" width="20" height="7" fill="var(--muted)"/>
+<text x="421" y="138" font-size="10" text-anchor="middle" fill="var(--muted)" class="m">AMS1117</text>
+<text x="421" y="151" font-size="10" text-anchor="middle" fill="var(--muted)">5 V 조정기</text>
+<rect x="520" y="30" width="96" height="118" rx="5" fill="var(--board)" stroke="var(--cable)" stroke-width="2"/>
+<text x="568" y="94" font-size="13" text-anchor="middle" fill="var(--cable)" class="m">USB-B</text>
+<rect x="512" y="182" width="46" height="70" rx="3" fill="var(--board)" stroke="var(--muted)"/>
+<text x="535" y="214" font-size="10" text-anchor="middle" fill="var(--muted)" class="m">CH340</text><text x="535" y="228" font-size="9.5" text-anchor="middle" fill="var(--muted)">USB 칩</text>
+<rect x="568" y="188" width="18" height="58" rx="9" fill="var(--board)" stroke="var(--muted)"/>
+<rect x="400" y="392" width="124" height="124" rx="4" fill="var(--board)" stroke="var(--muted)" stroke-width="1.5"/>
+<text x="462" y="452" font-size="12" text-anchor="middle" fill="var(--muted)" class="m">ATmega</text><text x="462" y="468" font-size="12" text-anchor="middle" fill="var(--muted)" class="m">2560</text>
+<rect x="452" y="556" width="10" height="10" rx="1.5" fill="var(--board)" stroke="var(--line)"/>
+<rect x="466" y="556" width="10" height="10" rx="1.5" fill="var(--board)" stroke="var(--line)"/>
+<rect x="452" y="569" width="10" height="10" rx="1.5" fill="var(--board)" stroke="var(--line)"/>
+<rect x="466" y="569" width="10" height="10" rx="1.5" fill="var(--board)" stroke="var(--line)"/>
+<rect x="452" y="582" width="10" height="10" rx="1.5" fill="var(--board)" stroke="var(--line)"/>
+<rect x="466" y="582" width="10" height="10" rx="1.5" fill="var(--board)" stroke="var(--line)"/>
+<text x="490" y="580" font-size="10" fill="var(--muted)" class="m">ICSP</text>
+<rect x="448" y="614" width="30" height="30" rx="3" fill="var(--board)" stroke="var(--line)"/><circle cx="463" cy="629" r="8" fill="var(--bat)" opacity=".7"/>
+<text x="486" y="634" font-size="10" fill="var(--muted)" class="m">RESET</text>
+<text x="380" y="300" font-size="10" fill="var(--muted)" transform="rotate(90 380 300)" class="m">POWER</text>
+<rect x="346" y="732" width="276" height="34" rx="3" fill="url(#hatch2)" stroke="var(--line)"/>
+<text x="484" y="724" font-size="11" text-anchor="middle" fill="var(--muted)">22 ~ 53 (안 씀)</text>
+<defs><pattern id="hatch2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--line)" stroke-width="2"/></pattern></defs>
+<rect x="612" y="252" width="20" height="173" rx="3" fill="var(--board)" stroke="var(--line)"/>
+<rect x="615.5" y="255.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="608" y="266" font-size="10.5" text-anchor="end" class="m" fill="var(--ink)" font-weight="700">SCL</text>
+<path d="M629 262H668" stroke="var(--scl)" stroke-width="2.5" fill="none"/>
+<text x="674" y="266" font-size="12" fill="var(--ink)">드라이버 SCL</text>
+<rect x="615.5" y="272.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="608" y="283" font-size="10.5" text-anchor="end" class="m" fill="var(--ink)" font-weight="700">SDA</text>
+<path d="M629 279H668" stroke="var(--sda)" stroke-width="2.5" fill="none"/>
+<text x="674" y="283" font-size="12" fill="var(--ink)">드라이버 SDA</text>
+<rect x="615.5" y="289.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="300" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">AREF</text>
+<rect x="615.5" y="306.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="608" y="317" font-size="10.5" text-anchor="end" class="m" fill="var(--ink)" font-weight="700">GND</text>
+<path d="M629 313H668" stroke="var(--gnd)" stroke-width="2.5" fill="none"/>
+<text x="674" y="317" font-size="12" fill="var(--ink)">드라이버 GND</text>
+<rect x="615.5" y="323.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="334" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">13</text>
+<rect x="615.5" y="340.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="351" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">12</text>
+<rect x="615.5" y="357.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="368" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">11</text>
+<rect x="615.5" y="374.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="385" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">10</text>
+<rect x="615.5" y="391.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="402" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">9</text>
+<rect x="615.5" y="408.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="419" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">8</text>
+<rect x="612" y="430" width="20" height="139" rx="3" fill="var(--board)" stroke="var(--line)"/>
+<rect x="615.5" y="433.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="444" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">7</text>
+<rect x="615.5" y="450.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="461" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">6</text>
+<rect x="615.5" y="467.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="608" y="478" font-size="10.5" text-anchor="end" class="m" fill="var(--ink)" font-weight="700">5</text>
+<path d="M629 474H668" stroke="var(--trig)" stroke-width="2.5" fill="none"/>
+<text x="674" y="478" font-size="12" fill="var(--ink)">D5 · 후방 Trig</text>
+<rect x="615.5" y="484.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="608" y="495" font-size="10.5" text-anchor="end" class="m" fill="var(--ink)" font-weight="700">4</text>
+<path d="M629 491H668" stroke="var(--trig)" stroke-width="2.5" fill="none"/>
+<text x="674" y="495" font-size="12" fill="var(--ink)">D4 · 전방 Trig</text>
+<rect x="615.5" y="501.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="608" y="512" font-size="10.5" text-anchor="end" class="m" fill="var(--ink)" font-weight="700">3</text>
+<path d="M629 508H668" stroke="var(--echo)" stroke-width="2.5" fill="none"/>
+<text x="674" y="512" font-size="12" fill="var(--ink)">D3 · 후방 Echo</text>
+<rect x="615.5" y="518.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="608" y="529" font-size="10.5" text-anchor="end" class="m" fill="var(--ink)" font-weight="700">2</text>
+<path d="M629 525H668" stroke="var(--echo)" stroke-width="2.5" fill="none"/>
+<text x="674" y="529" font-size="12" fill="var(--ink)">D2 · 전방 Echo</text>
+<rect x="615.5" y="535.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="546" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">TX0 1</text>
+<rect x="615.5" y="552.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="563" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">RX0 0</text>
+<rect x="612" y="574" width="20" height="139" rx="3" fill="var(--board)" stroke="var(--line)"/>
+<rect x="615.5" y="577.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="588" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">TX3 14</text>
+<rect x="615.5" y="594.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="605" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">RX3 15</text>
+<rect x="615.5" y="611.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="622" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">TX2 16</text>
+<rect x="615.5" y="628.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="639" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">RX2 17</text>
+<rect x="615.5" y="645.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="656" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">TX1 18</text>
+<rect x="615.5" y="662.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="608" y="673" font-size="10.5" text-anchor="end" class="m" fill="var(--muted)" font-weight="500">RX1 19</text>
+<rect x="615.5" y="679.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="608" y="690" font-size="10.5" text-anchor="end" class="m" fill="var(--ink)" font-weight="700">SDA 20</text>
+<path d="M629 686H668" stroke="var(--sda)" stroke-width="2.5" fill="none"/>
+<text x="674" y="690" font-size="12" fill="var(--ink)">MPU-6050 SDA</text>
+<rect x="615.5" y="696.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="608" y="707" font-size="10.5" text-anchor="end" class="m" fill="var(--ink)" font-weight="700">SCL 21</text>
+<path d="M629 703H668" stroke="var(--scl)" stroke-width="2.5" fill="none"/>
+<text x="674" y="707" font-size="12" fill="var(--ink)">MPU-6050 SCL</text>
+<rect x="308" y="290" width="20" height="139" rx="3" fill="var(--board)" stroke="var(--line)"/>
+<rect x="311.5" y="293.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<rect x="311.5" y="310.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="321" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">5V</text>
+<path d="M311 317H250" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/>
+<text x="244" y="321" font-size="11.5" text-anchor="end" fill="var(--muted)">이 5V(공식 보드의 IOREF 자리)는 안 씀</text>
+<rect x="311.5" y="327.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="338" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">RESET</text>
+<rect x="311.5" y="344.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="355" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">3.3V</text>
+<rect x="311.5" y="361.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="332" y="372" font-size="10.5" text-anchor="start" class="m" fill="var(--ink)" font-weight="700">5V</text>
+<path d="M311 368H250" stroke="var(--v5)" stroke-width="2.5" fill="none"/>
+<text x="244" y="372" font-size="12" text-anchor="end" fill="var(--ink)">브레드보드 + 줄 (센서 VCC)</text>
+<rect x="311.5" y="378.5" width="13" height="13" rx="2" fill="var(--accent)" stroke="var(--accent)"/>
+<text x="332" y="389" font-size="10.5" text-anchor="start" class="m" fill="var(--ink)" font-weight="700">GND</text>
+<path d="M311 385H250" stroke="var(--gnd)" stroke-width="2.5" fill="none"/>
+<text x="244" y="389" font-size="12" text-anchor="end" fill="var(--ink)">브레드보드 − 줄 (센서 GND)</text>
+<rect x="311.5" y="395.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="406" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">GND</text>
+<rect x="311.5" y="412.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="423" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">VIN</text>
+<rect x="308" y="436" width="20" height="139" rx="3" fill="var(--board)" stroke="var(--line)"/>
+<rect x="311.5" y="439.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="450" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A0</text>
+<rect x="311.5" y="456.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="467" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A1</text>
+<rect x="311.5" y="473.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="484" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A2</text>
+<rect x="311.5" y="490.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="501" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A3</text>
+<rect x="311.5" y="507.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="518" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A4</text>
+<rect x="311.5" y="524.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="535" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A5</text>
+<rect x="311.5" y="541.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="552" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A6</text>
+<rect x="311.5" y="558.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="569" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A7</text>
+<rect x="308" y="580" width="20" height="139" rx="3" fill="var(--board)" stroke="var(--line)"/>
+<rect x="311.5" y="583.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="594" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A8</text>
+<rect x="311.5" y="600.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="611" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A9</text>
+<rect x="311.5" y="617.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="628" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A10</text>
+<rect x="311.5" y="634.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="645" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A11</text>
+<rect x="311.5" y="651.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="662" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A12</text>
+<rect x="311.5" y="668.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="679" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A13</text>
+<rect x="311.5" y="685.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="696" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A14</text>
+<rect x="311.5" y="702.5" width="13" height="13" rx="2" fill="var(--card)" stroke="var(--line)"/>
+<text x="332" y="713" font-size="10.5" text-anchor="start" class="m" fill="var(--muted)" font-weight="500">A15</text>
+<path d="M318 94H250" stroke="var(--bat)" stroke-width="2.5" fill="none"/>
+<text x="244" y="90" font-size="12" text-anchor="end" fill="var(--ink)" font-weight="700">배터리 (퓨즈 뒤)</text>
+<text x="244" y="107" font-size="11.5" text-anchor="end" fill="var(--muted)">가운데 + · 바깥 −</text>
+<path d="M616 70H668" stroke="var(--cable)" stroke-width="4" fill="none"/>
+<text x="674" y="66" font-size="12" fill="var(--ink)" font-weight="700">라즈베리 파이 USB-A</text>
+<text x="674" y="83" font-size="11.5" fill="var(--muted)">명령·보고 데이터</text>
+<g font-size="11.5" fill="var(--muted)"><text x="674" y="236">AREF 옆 칸</text><text x="674" y="420">디지털 7~0</text><text x="674" y="564">통신 14~21</text><text x="244" y="282" text-anchor="end">전원 칸</text><text x="244" y="440" text-anchor="end">아날로그 A0~A15 (안 씀)</text></g>
+</svg>
+</div>
+<figcaption>사진의 보드처럼 USB 단자가 오른쪽 위, DC 잭이 왼쪽 위에 오게 놓고 본 모습입니다. 핀 이름은 보드에 인쇄된 대로 적었고, 주황색 칸이 이번에 쓰는 곳입니다. <b>이 보드는 전원 칸에 5V가 두 번 찍혀 있습니다.</b> RESET 바로 위 5V는 공식 보드에서 IOREF라고 찍히는 자리이니, 3.3V 바로 아래 5V를 쓰세요. AREF 옆 SDA/SCL(드라이버)과 20/21(MPU)은 안에서 같은 선이라 어느 쪽에 꽂아도 됩니다. UART 모드 초음파를 쓸 때만 14~17번을 씁니다. USB 단자 옆 16핀 칩은 글자가 안 읽히지만, 수정 발진자를 옆에 둔 배치가 CH340 보드와 같습니다. PC에 꽂았을 때 포트 이름에 CH340이 보이면 맞습니다.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2>핀 연결표</h2>
+<table class="stack">
+<thead><tr><th>Mega 핀</th><th>연결할 곳</th><th>설명</th></tr></thead>
+<tbody>
+<tr><td><span class="mono">USB-B</span></td><td>라즈베리 파이 USB-A 포트</td><td>명령·보고 데이터. DC 잭에 전원이 있으면 Mega는 USB 전원을 스스로 끊습니다</td></tr>
+<tr><td><span class="mono">DC 잭</span></td><td>퓨즈 뒤 배터리 + (가운데), 배터리 − (바깥)</td><td><b>Mega 전원.</b> 5.5×2.1 mm 플러그. 파이가 꺼지거나 USB가 빠져도 Mega가 켜져 있어 0.1초 뒤 정지 명령을 냅니다</td></tr>
+<tr><td><span class="mono">SDA · SCL (AREF 옆)</span></td><td>드라이버 I²C 단자 SDA · SCL</td><td>모터 드라이버(0x26). Uno 때와 같은 자리</td></tr>
+<tr><td><span class="mono">GND (AREF 옆)</span></td><td>드라이버 I²C 단자 GND</td><td>신호 기준을 맞추는 공통 접지. 꼭 연결</td></tr>
+<tr><td><span class="mono">—</span></td><td>드라이버 I²C 단자 5V</td><td><b>연결하지 않고 테이프로 감싸 둡니다</b> (아래 전원 설명)</td></tr>
+<tr><td><span class="mono">5V · GND (전원 칸)</span></td><td>브레드보드 + 줄 · − 줄</td><td>센서 3개에 전원을 나눠 줍니다. <b>3.3V 바로 아래 5V</b>와 그 아래 GND를 씁니다 (RESET 위 5V는 안 씀)</td></tr>
+<tr><td><span class="mono">20 SDA · 21 SCL</span></td><td>MPU-6050 SDA · SCL</td><td><b>Uno의 A4/A5에서 옮김.</b> Mega의 A4/A5는 I²C가 아닙니다</td></tr>
+<tr><td><span class="mono">D4 · D2</span></td><td>전방 US-100 Trig · Echo</td><td>Uno와 같음. Echo는 인터럽트 핀이어야 합니다</td></tr>
+<tr><td><span class="mono">D5 · D3</span></td><td>후방 US-100 Trig · Echo</td><td>Uno와 같음</td></tr>
+<tr><td><span class="mono">13 (LED)</span></td><td>보드에 붙어 있음</td><td>켜짐 = 비상 정지, 빠르게 깜빡 = 주행, 1초 = 대기, 2초에 한 번 = 연결 없음</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>전원을 이렇게 나누는 이유</h2>
+<div class="cards">
+<div class="card"><h3>배터리 → 퓨즈 → 세 갈래</h3><p>퓨즈 바로 뒤에서 + 를 모터 드라이버, XL4015, Mega DC 잭 세 곳으로 나눕니다. 퓨즈 앞에서 나누면 그 갈래는 퓨즈가 지켜 주지 못합니다. 배터리 − 도 T플러그 뒤에서 같은 세 곳으로 나눕니다. 나눌 때는 5구 레버 커넥터(WAGO 221-415 같은 것)를 + 용·− 용으로 하나씩 쓰거나 나사 단자대를 씁니다. 선을 꼬아 테이프만 감거나, 나사 단자 한 칸에 두 선을 함께 물리면 진동에 풀립니다.</p></div>
+<div class="card"><h3>갈래마다 선 굵기</h3><p>배터리 → 퓨즈 → 나누는 곳, 그리고 드라이버 갈래는 18 AWG 이상 (모터 전류가 지나감). XL4015 갈래는 20~22 AWG (파이 5 V 3 A를 다 써도 입력은 약 1.6 A). DC 잭 갈래는 22~24 AWG (약 0.1 A). 드라이버의 − 선은 굵고 짧게 하세요. 가늘거나 길면 모터 전류 일부가 I²C의 GND 선과 Mega를 거쳐 돌아가, 통신에 잡음이 생길 수 있습니다.</p></div>
+<div class="card"><h3>파이는 XL4015 → USB-C</h3><p>파이 4는 5 V 3 A가 필요해 드라이버의 5 V로는 부족합니다. XL4015 출력을 USB-C 케이블로 파이의 전원 포트에 넣습니다. GPIO의 5 V 핀으로 넣으면 파이의 보호 회로를 건너뛰니 피하세요.</p></div>
+<div class="card warn"><h3>Mega는 배터리 → DC 잭으로</h3><p>Mega가 파이 USB로만 전원을 받으면, 파이가 꺼지거나 USB가 빠질 때 Mega도 꺼집니다. 그러면 통신 두절을 알아챌 곳이 없습니다. Yahboom 자료에는 명령이 끊기면 드라이버가 스스로 멈춘다는 설명이 없어, 마지막 속도로 계속 돌 수 있습니다. 그래서 퓨즈 뒤 배터리를 Mega DC 잭에도 넣습니다. DC 잭에 6.6 V 넘게 들어오면 Mega가 USB 5 V를 스스로 끊으므로 파이 쪽으로 거꾸로 흐르지 않습니다 (공식 보드 회로 기준이며, 받은 보드에도 같은 역할의 8핀 칩과 작은 트랜지스터가 보입니다). 드라이버의 5 V 선은 여전히 쓰지 않습니다.</p></div>
+<div class="card warn"><h3>XL4015는 파이를 꽂기 전에 맞추기</h3><p>배터리만 연결하고 멀티미터로 출력을 재면서 가변저항을 돌려 5.1 V로 맞춘 뒤에 파이를 연결하세요. 처음 나오는 전압이 12 V에 가까울 수 있어 바로 꽂으면 파이가 망가질 수 있습니다.</p></div>
+</div>
+<p class="note">5 V 쪽 전류: 파이 4 약 1~3 A. Mega와 센서(약 0.1 A)는 DC 잭으로 배터리에서 받습니다. 파이 USB 포트는 합쳐서 1.2 A까지라, 라이다(약 0.5 A)를 같이 꽂아도 됩니다. 3S 만충 12.6 V는 Mega 권장 입력(7~12 V)과 드라이버 권장 입력(5~12 V)을 조금 넘습니다. 받은 보드의 전압 조정기는 DC 잭 옆 3핀 부품(AMS1117, 최대 입력 15 V)이라 12.6 V를 받을 수 있습니다. 다만 (12.6 − 다이오드 0.7 − 5) V × 0.1 A ≈ 0.7 W가 열이 되어 만지기 뜨거울 수 있습니다. 손대기 어려울 만큼 뜨거우면 DC 잭 앞에 7~9 V 강압 모듈을 넣으세요.</p>
+</section>
+
+<section>
+<h2>조립 순서</h2>
+<ol class="steps">
+<li><b>배터리를 뺀 채로 시작</b><span>T플러그가 빠져 있는지 확인합니다. 배선이 끝날 때까지 꽂지 않습니다.</span></li>
+<li><b>전원 나누기</b><span>퓨즈 뒤 + 를 레버 커넥터(또는 단자대) 하나에 넣고, 드라이버·XL4015·Mega DC 잭으로 갈 + 선 세 개를 꽂습니다. 배터리 − 도 다른 커넥터에 넣고 같은 세 곳으로 갈 − 선 세 개를 꽂습니다. 굵기는 위 "갈래마다 선 굵기"를 따릅니다.</span></li>
+<li><b>XL4015 출력 맞추기 (파이 연결 전)</b><span>XL4015 갈래를 XL4015 입력에 잇고, 배터리를 잠깐 꽂아 출력을 5.1 V로 맞춥니다. 맞췄으면 배터리를 다시 뺍니다.</span></li>
+<li><b>드라이버 전원과 모터</b><span>드라이버 갈래의 + 를 드라이버 VIN+, − 를 드라이버 GND에 잇습니다. 모터 4개는 Uno 때와 같은 단자 그대로 둡니다. 엔코더는 모터에 딸린 <strong>검은 PH2.0-6핀 양쪽 커넥터 케이블</strong>로 드라이버 엔코더 단자에 꽂습니다. 이 케이블은 모터 A상이 드라이버 B상으로 가므로 모터 종류 1(<span class="mono">DRV_MOTOR_TYPE 1</span>, 기본값)입니다. 듀폰선으로 A→A, B→B로 꽂았다면 <span class="mono">config.h</span>에서 2로 바꿉니다. 틀리면 바퀴가 최고 속도로 돕니다.</span></li>
+<li><b>Mega DC 잭 전원</b><span>DC 잭 갈래의 + 를 DC 플러그 가운데(+)에, − 를 바깥(−)에 잇습니다. 꽂기 전에 멀티미터로 플러그 가운데가 + 인지 확인합니다. Mega 보드의 VIN·GND 핀에 바로 이어도 되지만, 그 길은 역전압 보호 다이오드가 없어 극성을 바꾸면 보드가 망가집니다.</span></li>
+<li><b>드라이버 → Mega I²C</b><span>드라이버 I²C 케이블의 GND·SDA·SCL을 Mega의 AREF 옆 GND·SDA·SCL에 꽂습니다. 5 V 선은 테이프로 감쌉니다.</span></li>
+<li><b>브레드보드 전원 줄</b><span>Mega 전원 칸에서 3.3V 바로 아래 5V를 + 줄, 그 아래 GND를 − 줄에 잇습니다. RESET 위에 찍힌 5V는 쓰지 않습니다.</span></li>
+<li><b>MPU-6050</b><span>VCC → + 줄, GND → − 줄, SDA → 20번, SCL → 21번. X축 화살표가 차 앞을 향하게, 칩이 위를 보게 붙입니다.</span></li>
+<li><b>초음파 2개</b><span>뒷면 점퍼를 뺀 상태(펄스 모드)로 전방 Trig → D4, Echo → D2, 후방 Trig → D5, Echo → D3. VCC·GND는 브레드보드 줄에 꽂습니다.</span></li>
+<li><b>펌웨어 업로드 (PC에서)</b><span>Mega를 PC에 USB로 꽂고 Arduino IDE에서 rc_mega.ino를 엽니다. 보드는 Arduino Mega or Mega 2560, 포트를 고르고 업로드합니다. CH340 보드라 포트가 안 보이면 CH340 드라이버를 설치하세요.</span></li>
+<li><b>USB를 파이로 옮기고 전원</b><span>Mega의 USB를 파이에 꽂고 T플러그를 꽂습니다. 파이에서 <span class="mono">make</span>로 빌드한 뒤 <span class="mono">./mcu_bridge</span>를 실행하면 Mega가 리셋되고 BOOT 메시지가 나옵니다. <span class="mono">./rc_console</span>로 시험합니다.</span></li>
+</ol>
+</section>
+
+<section>
+<h2>전원 넣기 전 확인</h2>
+<ul class="check">
+<li><input type="checkbox" id="c1"><label for="c1">XL4015 출력이 5.0~5.2 V인지 멀티미터로 확인했다</label></li>
+<li><input type="checkbox" id="c2"><label for="c2">퓨즈 홀더에 10 A 퓨즈가 끼워져 있고, 퓨즈 뒤에서 + 가 세 갈래(드라이버·XL4015·Mega DC 잭)로, − 도 같은 세 곳으로 나뉜다</label></li>
+<li><input type="checkbox" id="c3"><label for="c3">드라이버 VIN+ 에 빨간선, GND에 검은선이 꽂혀 있다 (바뀌면 안 됨)</label></li>
+<li><input type="checkbox" id="c4"><label for="c4">드라이버 I²C 케이블의 5 V 선이 어디에도 닿지 않는다</label></li>
+<li><input type="checkbox" id="c5"><label for="c5">드라이버 GND와 Mega GND가 이어져 있다</label></li>
+<li><input type="checkbox" id="c6"><label for="c6">MPU SDA/SCL이 20/21번에 있다 (A4/A5 아님)</label></li>
+<li><input type="checkbox" id="c7"><label for="c7">브레드보드 + 줄과 − 줄 사이가 붙어 있지 않다</label></li>
+<li><input type="checkbox" id="c8"><label for="c8">벗겨진 전선 끝이 섀시 금속이나 다른 단자에 닿지 않는다</label></li>
+<li><input type="checkbox" id="c9"><label for="c9">처음 켤 때 바퀴가 바닥에서 떠 있다</label></li>
+<li><input type="checkbox" id="c10"><label for="c10">Mega DC 플러그 가운데가 + 이다 (멀티미터로 확인)</label></li>
+<li><input type="checkbox" id="c11"><label for="c11">엔코더 케이블 종류와 config.h의 DRV_MOTOR_TYPE이 맞다 (검은 양쪽 커넥터 = 1, 듀폰선 A→A = 2)</label></li>
+</ul>
+</section>
+
+<section>
+<h2>처음 켠 뒤 확인 (바퀴를 띄운 채로)</h2>
+<p class="note">파이에서 <span class="mono">./mcu_bridge</span>, 다른 터미널에서 <span class="mono">./rc_console</span>을 띄우고 차례로 확인합니다.</p>
+<ul class="check">
+<li><input type="checkbox" id="d1"><label for="d1">mcu_bridge 화면의 BOOT에 <span class="mono">"driver_ok":true</span>, <span class="mono">"imu":"ok"</span>가 나온다. false면 I²C 선(드라이버 GND·SDA·SCL, MPU 20/21)을 다시 본다</label></li>
+<li><input type="checkbox" id="d2"><label for="d2"><span class="mono">wheel</span>: M1~M4가 하나씩 앞으로 돌고 엔코더 값이 <span class="mono">+1254</span> 안팎이다. "폭주"가 나오면 DRV_MOTOR_TYPE을 1↔2로, 뒤로 돈 채널은 WHEEL_SIGN을 −1로</label></li>
+<li><input type="checkbox" id="d3"><label for="d3"><span class="mono">stat</span>을 몇 번 해도 <span class="mono">i2c_fail</span>이 0에 머문다. 늘어나면 SDA·SCL과 GND 사이 전압을 잰다. MPU 모듈은 선을 3.3 V로 끌어올리므로, 3.5 V 아래로 나오면 Mega가 HIGH를 잘못 읽을 수 있어 I²C 레벨 변환기가 필요하다</label></li>
+<li><input type="checkbox" id="d4"><label for="d4"><span class="mono">m 2000</span>으로 바퀴가 도는 중에 Mega USB를 뽑는다. 0.1초 뒤 정지 명령이 나가 바퀴가 곧 서야 한다 (DC 잭 전원 확인)</label></li>
+<li><input type="checkbox" id="d5"><label for="d5">전방 초음파 Echo 선(D2)을 뽑고 <span class="mono">m 500</span>: <span class="mono">SENSOR</span>로 거부된다 (펌웨어 1.3)</label></li>
+</ul>
+</section>
+
+<section>
+<h2>설계서 방식(UART 모드)으로 초음파를 쓰려면</h2>
+<details>
+<summary>배선과 설정 바꾸기</summary>
+<p class="note" style="margin:10px 0">설계서는 US-100을 UART2/3으로 읽게 되어 있습니다. 기본값은 이미 동작을 확인한 펄스 모드이고, 아래처럼 바꾸면 설계서 방식이 됩니다. 물체가 없을 때 US-100이 UART로 무엇을 보내는지는 실제 센서로 확인해야 합니다.</p>
+<table class="stack">
+<thead><tr><th>센서 핀</th><th>전방 → Mega</th><th>후방 → Mega</th></tr></thead>
+<tbody>
+<tr><td>Trig/TX</td><td><span class="mono">17 (RX2)</span></td><td><span class="mono">15 (RX3)</span></td></tr>
+<tr><td>Echo/RX</td><td><span class="mono">16 (TX2)</span></td><td><span class="mono">14 (TX3)</span></td></tr>
+<tr><td>점퍼</td><td>꽂음</td><td>꽂음</td></tr>
+</tbody>
+</table>
+<p class="note" style="margin-top:10px">그리고 config.h에서 <span class="mono">SONAR_UART</span>를 1로 바꿔 다시 업로드합니다. 센서의 TX는 Mega의 RX로, RX는 TX로 엇갈려 꽂습니다.</p>
+</details>
+</section>
+</main>
+</body>
+</html>

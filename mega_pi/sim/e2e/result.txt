@@ -1,0 +1,66 @@
+== 1) 브리지와 Mega를 켜자마자 판단 모듈이 붙음 (부트로더 시간에 HEARTBEAT가 가면 안 됨)
+  boot: {'fw': '1.7', 'driver_ok': True, 'imu': 'ok'}
+  [OK] BOOT를 받음 (Mega 펌웨어가 시작됨)
+== 2) move / rotate / brake
+  ack: (True, 'OK', 973) | done: ('OK', 300)
+  [OK] move 300 mm 완료, id 그대로
+  [OK] rotate 90도 완료 (문자열 id) 89.1
+  [OK] 서 있을 때 brake도 done을 받음
+  [OK] rotate -90도로 되돌림
+== 2b) AEB (벽 앞)
+  done: ('ABORT', 'AEB', 1368) | AEB: 80 | done -> AEB 알림 4 ms
+  [OK] 벽 앞에서 AEB로 멈춤
+  [OK] AEB 뒤 벽 쪽 move는 OBSTACLE (1.6: AEB 뒤에는 ESTOP 대신 명령 검사) OBSTACLE
+  [OK] clear_estop 뒤 후진 완료
+== 3) 상태 보고 주기
+  tel 100개 / 2 s, Mega 시각 간격 최대 20 ms
+  [OK] tel 20 ms마다, 빠짐 없음
+== 4) set / status / calibrate / test
+  [OK] set tel_ms 0은 RANGE, aeb_mm 300은 OK
+  [OK] status 받음 (rot_lag_ms 49)
+  [OK] calibrate -> CAL_DONE
+  log: ['바퀴 점검: 바퀴를 띄우세요. M1~M4 차례로 1초씩', 'M1 회전 중 (+150 mm/s)', 'M1 엔코더 1184 (정상 +1254 안팎)', 'M2 회전 중 (+150 mm/s)', 'M2 엔코더 1185 (정상 +1254 안팎)', 'M3 회전 중 (+150 mm/s)']
+  [OK] 바퀴 점검 로그가 옴 (한글 UTF-8)
+== 5) 잘못된 입력
+  errors: ['JSON 형식 오류', '모르는 cmd', 'id가 너무 김 (126바이트 이하)', 'set value 범위 오류', '한 줄이 너무 김 (8 KB 이하)']
+  [OK] 형식 오류·모르는 cmd·긴 id·긴 줄을 error로 답함
+  [OK] 터무니없는 값은 거부 [{'type': 'error', 'id': 52, 'msg': 'set value 범위 오류', '_t': 1796201786.9334369}]
+  [OK] 범위 밖 move는 RANGE
+  [OK] 받은 줄이 모두 올바른 JSON (0개 오류)
+== 6) 보기 전용 연결
+  [OK] 두 번째 연결은 monitor, 명령은 error
+== 7) 수동 주행 drive (ACK 없음, 50 ms마다, 200 ms 끊기면 Mega가 스스로 섬)
+  tel: MANUAL 301 mm/s
+  [OK] drive 500을 보내면 MANUAL로 300 mm/s (±300 제한)
+  [OK] drive에는 ack·done이 없음
+  브리지 --verbose: 20 줄, 간격 중앙값 51 ms | 08:56:29 drive +300 +300, 앞 drive 뒤 50 ms (받은 값 500 500를 ±300으로 자름)
+  [OK] 브리지 --verbose가 받은 drive의 값·간격(약 50 ms)·±300 자름을 찍음
+  [OK] MANUAL 중 move는 BUSY BUSY
+  입력 끊김 -> IDLE·정지 0.63 s, 거친 상태 ['MANUAL', 'BRAKE', 'IDLE']
+  [OK] drive가 끊기면 Mega가 제동으로 서고 IDLE
+  [OK] 데드맨 제동에는 done이 없음
+== 8) 판단 모듈 무응답 500 ms
+  client_timeout 뒤 0.43 s | done: ('ABORT', 'BRAKE')
+  [OK] 무응답이면 브리지가 BRAKE, move는 ABORT
+== 9) Mega USB가 빠짐 (실행 중 명령)
+  done: {'type': 'done', 'seq': 19, 'cmd': 'move', 'id': 91, 'result': 'ABORT', 'reason': 'MEGA_LOST', 'from': 'bridge', '_t': 1796201793.623668}
+  [OK] 실행 중이던 move에 done ABORT MEGA_LOST
+  [OK] Mega가 없으면 NO_MEGA
+== 10) Mega를 다시 꽂음 (판단 모듈은 계속 연결된 채)
+  boot 뒤 2.5 s
+  [OK] 다시 꽂으면 Mega가 시작되어 BOOT가 옴
+  [OK] 다시 꽂은 뒤 move 완료
+  [OK] 받은 줄이 모두 올바른 JSON
+
+결과: 실패 0
+
+== ACK만 사라지는 고장
+   {'type': 'bridge', 'event': 'connected', 'role': 'control', 'mega': True, 'client_timeout_ms': 500}
+   {'type': 'ack', 'seq': 1, 'cmd': 'move', 'id': 1, 'ok': False, 'code': 'TIMEOUT'}
+   {'type': 'bridge', 'event': 'brake', 'reason': 'ACK 없는 움직임 명령'}
+   {'type': 'done', 'seq': 1, 'cmd': 'move', 'id': 1, 'result': 'ABORT', 'reason': 'BRAKE', 'target_mm': 2000, 'actual_mm': 16, 'error_mm': 1984, 'heading_deg': 0.0, 'vmax_mmps': 116, 'duration_ms': 241}
+   {'type': 'ack', 'seq': 2, 'cmd': 'brake', 'id': 'bridge', 'ok': False, 'code': 'TIMEOUT'}
+   {'type': 'done', 'seq': 2, 'cmd': 'brake', 'id': 'bridge', 'result': 'OK', 'reason': 'NONE', 'brake_mm': 7, 'v0_mmps': 116, 'duration_ms': 365}
+   마지막 tel 속도 0 mode IDLE
+  [OK] ACK가 끝내 안 오면 TIMEOUT을 알리고 BRAKE로 차를 세움
+끝에서 끝까지 시험 통과

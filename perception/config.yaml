@@ -1,0 +1,21 @@
+camera:
+  front_camera:
+    # USB 장치 순서가 바뀌어도 같은 카메라를 열려면 /dev/v4l/by-id/... 경로를 쓴다 (ls /dev/v4l/by-id/)
+    dev_path: /dev/video0
+    # 카메라 화면이 거울처럼 좌우 반전돼 들어오면 true (diag_raw.jpg의 글씨가 뒤집혀 보이면 반전)
+    mirror: false
+    position:
+      x: 16.0                  # 차량 중심 → 카메라 렌즈, 전방 + (cm)  [2026-12-03 실측]
+      y: 0.0                   # 차량 중심 → 카메라, 왼쪽 + (cm)
+      z: 10.412                # 카메라 높이 (cm)          [2026-12-02 calib_cam.py 실차 보정]
+    rotation:
+      pitch: 22.544            # 아래방향 각도 (degree)     [2026-12-02 calib_cam.py 실차 보정]
+      # 인지 개선본(인지2)의 값은 z 12.01, pitch 22.0, 카메라 x 13(코드 안)이었음.
+      # 그 값이면 실제 61 cm 칸이 67 cm로 계산됨 → 실측 보정값 유지. 카메라를 다시 달면 calib_cam.py로 재보정.
+
+# 판단에 넘길 주차칸 크기 허용 범위 (cm). 이 밖의 밝은 사각형은 주차칸으로 보지 않는다.
+target:
+  min_long_cm: 15.0
+  max_long_cm: 60.0
+  min_short_cm: 8.0
+  max_short_cm: 45.0
