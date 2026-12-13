@@ -19,7 +19,7 @@ def gh(args, dry, capture=True):
     if dry:
         print('  $ gh ' + ' '.join(a if ' ' not in a else repr(a) for a in args[:6]) + (' ...' if len(args) > 6 else ''))
         return ''
-    r = subprocess.run(['gh', *args], capture_output=True, text=True)
+    r = subprocess.run(['gh', *args], capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         print('    ! ' + r.stderr.strip())
         return None
