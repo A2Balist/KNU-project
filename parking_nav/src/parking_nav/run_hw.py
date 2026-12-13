@@ -96,8 +96,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--body-front", type=float, default=0.15, help="차 중심 → 가장 앞 끝 (m)")
     parser.add_argument("--body-rear", type=float, default=0.15, help="차 중심 → 가장 뒤 끝 (m)")
     parser.add_argument("--body-half-wid", type=float, default=0.075, help="차 중심 → 옆 끝 (m)")
-    # 12-04 깊이 보정 4.5 cm를 넣었다가, 칸 방향에 따라 오차가 반대로 나와(PR-16) 12-05부터 기본 0
-    parser.add_argument("--park-offset", type=float, default=0.0,
+    # 12-04 깊이 보정 4.5 cm → 12-05 0 (PR-16) → 12-08 실차 반복 시험에서 늘 약 9 cm 덜 들어가 6 cm로 확정
+    parser.add_argument("--park-offset", type=float, default=0.06,
                         help="칸 안쪽으로 더 들어갈 거리 (m, + = 더 후진)")
     parser.add_argument("--lidar", action="store_true",
                         help="상단 라이다가 본 장애물도 지도에 넣음 (못 열면 초음파만)")
