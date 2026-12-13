@@ -27,6 +27,7 @@ def astar(
     banned_edges: set | None = None,
     edge_ok=None,
     max_expansions: int = 5000,
+    cell_mult=None,
 ) -> list[tuple[int, int]] | None:
     """start 셀에서 goal 셀까지 8방향 최단 경로.
 
@@ -41,6 +42,8 @@ def astar(
     - banned_edges: 차단된 (셀A, 셀B) 인접 간선 집합 (재계획 시 우회 유도)
     - edge_ok: 실행 가능성 검사 콜백 (from_cell, to_cell) -> bool.
       차체 swept area 검증 등 기하 도달성을 계획 단계에 반영한다.
+    - cell_mult: 셀별 추가 비용 배수 콜백 (cell) -> float (2026-12-04, 주차칸 위 통과 억제용).
+      1보다 크면 그 셀 비용 = max(기본 비용, unknown_cost) × 배수. None이면 예전과 같음.
     """
     if start is None or goal is None:
         return None
@@ -94,6 +97,11 @@ def astar(
             cf = cost_factor(nb)
             if cf is None:
                 continue
+            if cell_mult is not None:
+                m = cell_mult(nb)
+                if m > 1.0:
+                    # 이미 비었다고 확인된 셀이라도 '모르는 셀'보다 싸지 않게 (칸 위 FREE 셀로 지름길 방지)
+                    cf = max(cf, unknown_cost) * m
             edge = (min(cur, nb), max(cur, nb))
             if edge in banned:
                 continue
@@ -106,3 +114,4 @@ def astar(
                 heapq.heappush(open_heap, (ng + h(nb), counter, nb))
                 counter += 1
     return None
+
