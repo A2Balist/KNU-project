@@ -1,0 +1,7 @@
+camera:
+  front_camera:
+    dev_path: /dev/video0
+    position:
+      z: 12.010147656566456
+    rotation:
+      pitch: 22.0

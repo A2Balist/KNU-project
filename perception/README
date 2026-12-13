@@ -1,0 +1,4 @@
+camera.front_camera.position.z:
+ 카메라의 높이 (cm)
+camera.front_camera.rotation.pitch:
+ 카메라의 아래방향 각도 (degree)
