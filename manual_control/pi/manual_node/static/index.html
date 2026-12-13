@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>RC 조작</title>
+<style>
+  :root {
+    --navy:#1f2d47; --gray:#6b7280; --line:#d6d9de; --bg:#f4f5f7; --card:#fff; --red:#c0392b;
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    margin:0; background:var(--bg); color:var(--navy);
+    font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;
+    -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none;
+  }
+  main { height:100%; display:grid; grid-template-rows:auto 1fr auto; gap:10px; padding:10px 16px 14px; max-width:960px; margin:0 auto; }
+
+  /* 상단 상태 */
+  .top { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:#b0b5bd; flex:none; }
+  .dot.on { background:#2e8b57; }
+  .state { font-size:22px; font-weight:700; letter-spacing:.02em; }
+  .badge { font-size:11px; font-weight:600; color:var(--navy); border:1px solid var(--navy); border-radius:999px; padding:2px 8px; flex:none; }
+  .sub { font-size:13px; color:var(--gray); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .speed { font-variant-numeric:tabular-nums; font-size:13px; color:var(--gray); text-align:right; flex:none; }
+
+  /* 조종부: 왼쪽 스로틀, 가운데 버튼, 오른쪽 조향 */
+  .deck { display:grid; grid-template-columns:1fr minmax(180px,230px) 1fr; gap:12px; min-height:0; }
+  .pad { position:relative; background:var(--card); border:2px solid var(--line); border-radius:16px; min-height:180px; touch-action:none; }
+  .pad.on { border-color:var(--navy); }
+  .pad .label { position:absolute; left:12px; top:8px; font-size:12px; color:var(--gray); }
+  .pad .rail { position:absolute; background:var(--bg); border-radius:999px; }
+  #throttle .rail { left:50%; top:14%; bottom:14%; width:14px; transform:translateX(-50%); }
+  #steer .rail    { top:50%; left:12%; right:12%; height:14px; transform:translateY(-50%); }
+  .knob { position:absolute; width:64px; height:64px; margin:-32px 0 0 -32px; left:50%; top:50%;
+          border-radius:50%; background:var(--navy); opacity:.25; }
+  .pad.on .knob { opacity:1; }
+
+  .mid { display:flex; flex-direction:column; gap:10px; justify-content:center; }
+  button { font:inherit; font-size:15px; font-weight:600; padding:12px 10px; border-radius:10px;
+           border:1px solid var(--navy); background:#fff; color:var(--navy); }
+  button:disabled { opacity:.35; }
+  #start { background:var(--navy); color:#fff; }
+  #stop  { background:var(--red); border-color:var(--red); color:#fff; font-size:20px; padding:16px 10px; }
+
+  .target { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; font-size:11px; color:var(--gray); }
+  .target[hidden] { display:none; }
+  .target label { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .target .src { grid-column:1 / -1; }
+  .target .man[hidden] { display:none; }
+  .target select { touch-action:auto; width:100%; font:inherit; font-size:13px; padding:4px; border:1px solid var(--line); border-radius:6px; color:var(--navy); background:#fff; }
+  .target input { -webkit-user-select:text; user-select:text; touch-action:auto; width:100%; min-width:0; font:inherit; font-size:13px; padding:4px; border:1px solid var(--line); border-radius:6px; color:var(--navy); }
+  .hint { font-size:12px; color:var(--gray); text-align:center; }
+
+  @media (max-width:640px) {
+    .deck { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto 1fr; }
+    .deck > * { min-width:0; }
+    .top { flex-wrap:wrap; row-gap:4px; }
+    .top .sub { flex-basis:100%; order:5; }
+    .mid { grid-column:1 / span 2; grid-row:1; flex-direction:row; flex-wrap:wrap; }
+    #throttle { grid-column:1; grid-row:2; }
+    #steer    { grid-column:2; grid-row:2; }
+    .mid button { flex:1 1 40%; }
+    #stop, .target { flex-basis:100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <span class="dot" id="dot"></span>
+    <span class="state" id="state">연결 중</span>
+    <span class="badge" id="badge" hidden>mcu_bridge 직접 연결</span>
+    <span class="sub" id="sub"></span>
+    <span class="speed" id="speed">L 0 · R 0 mm/s</span>
+  </div>
+
+  <div class="deck">
+    <div class="pad" id="throttle"><span class="label">전진 / 후진</span><div class="rail"></div><div class="knob"></div></div>
+
+    <div class="mid">
+      <button id="take" hidden>이 화면에서 조작하기</button>
+      <button id="stop">정지</button>
+      <button id="manual">수동 모드</button>
+      <div class="target" id="target" hidden>
+        <label class="src">목표<select id="tsrc"><option value="camera">카메라 인지</option><option value="manual">직접 입력</option></select></label>
+        <label class="man">목표 X (m)<input id="tx" type="number" step="0.05" value="0.40"></label>
+        <label class="man">목표 Y (m)<input id="ty" type="number" step="0.05" value="0.30"></label>
+        <label class="man">각도 (°)<input id="tphi" type="number" step="5" value="30"></label>
+      </div>
+      <button id="start">자동주차 시작</button>
+      <button id="confirm">확인 (STANDBY 복귀)</button>
+    </div>
+
+    <div class="pad" id="steer"><span class="label">좌 / 우</span><div class="rail"></div><div class="knob"></div></div>
+  </div>
+
+  <div class="hint">키보드: W/S 또는 ↑/↓ 전후진 · A/D 또는 ←/→ 좌우 · Space 정지 · M 수동 모드 · P 자동주차 시작</div>
+</main>
+
+<script>
+// ---- 설정: manual_node.py와 같은 값 ----
+const VMAX = 300, TURN_GAIN = 0.6, SEND_MS = 50;
+
+const $ = id => document.getElementById(id);
+let ws = null, state = "UNKNOWN", isController = false, autoOk = true, camOk = true;
+
+// ---- 서버 연결 ----
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => $("dot").classList.add("on");
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === "status") {
+      state = m.state || "UNKNOWN";
+      isController = !!m.controller;
+      autoOk = m.auto_ok !== false;
+      camOk = m.cam_ok !== false;
+      $("tsrc").options[0].disabled = !camOk;
+      if (!camOk && $("tsrc").value === "camera") { $("tsrc").value = "manual"; showSrc(); }
+      $("badge").hidden = m.mode !== "direct";
+      $("target").hidden = !(m.mode === "direct" && autoOk);
+      $("state").textContent = state;
+      $("sub").textContent = !isController ? "보기 전용 (다른 화면이 조작 중)" : (m.reason || m.info || "");
+      $("take").hidden = isController;
+      render();
+    } else if (m.type === "error") {
+      $("sub").textContent = m.text;
+    }
+  };
+  ws.onclose = () => {
+    $("dot").classList.remove("on");
+    $("state").textContent = "연결 끊김"; state = "UNKNOWN"; render();
+    setTimeout(connect, 1000);
+  };
+}
+const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+
+// ---- 버튼 ----
+function render() {
+  const c = isController, manual = state === "MANUAL";
+  $("stop").disabled    = !c;
+  $("start").disabled   = !c || state !== "STANDBY" || !autoOk;   // DEC-F-07: STANDBY에서만 시작 (시험 모드는 불가)
+  $("manual").disabled  = !c || !(state === "STANDBY" || manual);
+  $("manual").textContent = manual ? "수동 모드 해제" : "수동 모드";
+  $("confirm").disabled = !c || !(state === "FAIL" || state === "DONE" || state === "ESTOP");
+  $("confirm").textContent = state === "ESTOP" ? "비상 정지 해제" : "확인 (STANDBY 복귀)";
+  $("throttle").classList.toggle("on", c && manual);
+  $("steer").classList.toggle("on", c && manual);
+  if (!manual) releaseAll();
+}
+function emergencyStop() { releaseAll(); send({ type: "stop" }); }
+function toggleManual() { if (!$("manual").disabled) send({ type: state === "MANUAL" ? "manual_off" : "manual_on" }); }
+function startPark() {
+  if ($("start").disabled) return;
+  if ($("tsrc").value === "camera") { send({ type: "start", source: "camera" }); return; }   // 판단이 카메라로 주차칸을 찾음
+  send({ type: "start", source: "manual", x: parseFloat($("tx").value), y: parseFloat($("ty").value), phi: parseFloat($("tphi").value) });
+}
+function showSrc() {
+  const cam = $("tsrc").value === "camera";
+  document.querySelectorAll(".target .man").forEach(el => el.hidden = cam);
+}
+$("tsrc").onchange = showSrc;
+showSrc();
+
+$("stop").onclick    = emergencyStop;
+$("take").onclick    = () => send({ type: "take_control" });
+$("manual").onclick  = toggleManual;
+$("start").onclick   = startPark;
+$("confirm").onclick = () => send({ type: "confirm" });
+
+// ---- 조종 입력 ----
+// 스로틀(y: 앞 +), 조향(x: 오른쪽 +). 터치와 키보드 입력을 합쳐서 50 ms마다 보낸다.
+const touch = { y: 0, x: 0, yOn: false, xOn: false };
+const keys = new Set();
+let timer = null;
+
+function canDrive() { return isController && state === "MANUAL"; }
+
+function currentInput() {
+  let y = touch.yOn ? touch.y : 0, x = touch.xOn ? touch.x : 0;
+  if (keys.has("up"))    y = 1;
+  if (keys.has("down"))  y = -1;
+  if (keys.has("right")) x = 1;
+  if (keys.has("left"))  x = -1;
+  return { x, y };
+}
+function anyInput() { return touch.yOn || touch.xOn || keys.size > 0; }
+
+function showSpeed(x, y) {           // 서버와 같은 계산으로 표시만
+  let l = y + TURN_GAIN * x, r = y - TURN_GAIN * x;
+  const m = Math.max(1, Math.abs(l), Math.abs(r));
+  $("speed").textContent = `L ${Math.round(VMAX * l / m)} · R ${Math.round(VMAX * r / m)} mm/s`;
+}
+
+function tick() {
+  if (!canDrive() || !anyInput()) { stopSending(); return; }
+  const { x, y } = currentInput();
+  send({ type: "drive", x: +x.toFixed(2), y: +y.toFixed(2) });
+  showSpeed(x, y);
+}
+function startSending() { if (!timer && canDrive()) { tick(); timer = setInterval(tick, SEND_MS); } }
+function stopSending() {
+  if (!timer) return;
+  clearInterval(timer); timer = null;
+  send({ type: "drive", x: 0, y: 0 });        // 손을 떼면 0 한 번
+  showSpeed(0, 0);
+}
+function releaseAll() {
+  touch.yOn = touch.xOn = false; touch.x = touch.y = 0; keys.clear();
+  centerKnob("throttle"); centerKnob("steer");
+  stopSending();
+}
+
+// ---- 터치 패드 (두 손가락 동시 사용 가능) ----
+function centerKnob(id) { const k = $(id).querySelector(".knob"); k.style.left = "50%"; k.style.top = "50%"; }
+
+function bindPad(id, axis) {
+  const pad = $(id), knob = pad.querySelector(".knob");
+  let pid = null;
+  const update = ev => {
+    const r = pad.getBoundingClientRect();
+    if (axis === "y") {
+      const half = r.height * 0.36;
+      let d = (r.top + r.height / 2) - ev.clientY;           // 위로 +
+      d = Math.max(-half, Math.min(half, d));
+      touch.y = d / half;
+      knob.style.top = `${r.height / 2 - d}px`; knob.style.left = "50%";
+    } else {
+      const half = r.width * 0.38;
+      let d = ev.clientX - (r.left + r.width / 2);            // 오른쪽 +
+      d = Math.max(-half, Math.min(half, d));
+      touch.x = d / half;
+      knob.style.left = `${r.width / 2 + d}px`; knob.style.top = "50%";
+    }
+  };
+  pad.addEventListener("pointerdown", ev => {
+    if (!canDrive() || pid !== null) return;
+    pid = ev.pointerId; pad.setPointerCapture(pid);
+    if (axis === "y") touch.yOn = true; else touch.xOn = true;
+    update(ev); startSending();
+  });
+  pad.addEventListener("pointermove", ev => { if (ev.pointerId === pid) update(ev); });
+  const end = ev => {
+    if (ev.pointerId !== pid) return;
+    pid = null;
+    if (axis === "y") { touch.yOn = false; touch.y = 0; } else { touch.xOn = false; touch.x = 0; }
+    centerKnob(id);
+    if (!anyInput()) stopSending();
+  };
+  pad.addEventListener("pointerup", end);
+  pad.addEventListener("pointercancel", end);
+}
+bindPad("throttle", "y");
+bindPad("steer", "x");
+
+// ---- 키보드 ----
+const KEYMAP = { ArrowUp:"up", KeyW:"up", ArrowDown:"down", KeyS:"down",
+                 ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right" };
+document.addEventListener("keydown", ev => {
+  if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT")) return;
+  if (ev.code === "Space") { ev.preventDefault(); emergencyStop(); return; }
+  if (ev.repeat) return;
+  if (ev.code === "KeyM") { toggleManual(); return; }
+  if (ev.code === "KeyP") { startPark(); return; }
+  const k = KEYMAP[ev.code];
+  if (k && canDrive()) { ev.preventDefault(); keys.add(k); startSending(); }
+});
+document.addEventListener("keyup", ev => {
+  const k = KEYMAP[ev.code];
+  if (k) { keys.delete(k); if (!anyInput()) stopSending(); }
+});
+
+// 화면을 내리거나 창이 포커스를 잃으면 즉시 멈춤
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+window.addEventListener("blur", releaseAll);
+
+connect();
+</script>
+</body>
+</html>

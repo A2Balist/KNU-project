@@ -1,0 +1,5 @@
+fastapi
+uvicorn[standard]
+numpy
+pyzmq
+pyserial        # 상단 라이다 (자동주차 run_hw --lidar)
