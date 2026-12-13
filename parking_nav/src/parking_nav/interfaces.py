@@ -15,6 +15,9 @@ class MoveResult(Enum):
     COMPLETED = "completed"
     ESTOPPED = "estopped"
     REFUSED = "refused"  # 명령 거부 (실행 전 거부: 범위/장애물/E-STOP 래치 등)
+    # 판단 AEB-L1(TTC)이 이동 중 제동해 멈춤 (2026-12-05). 차는 일부만 움직였고 E-STOP은 아님.
+    # 실측 이동거리는 last_feedback(done)의 actual_mm. 장애물이 사라지면 재계획해 이어 감.
+    AEB_STOPPED = "aeb_stopped"
 
 
 @dataclass

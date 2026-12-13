@@ -4,13 +4,18 @@
 - ParkingRectangle 데이터클래스 (인지팀 스펙 그대로, 스텁)
 - ParkingPerceptor 어댑터 (detect 함수를 주입받아 목표 자세로 변환)
 
-을 제공한다. 인지팀 repo가 확정되면 detect_fn에 실제 detectParkingSpace(cx)
-를 연결하거나 import 경로로 교체하면 된다.
+을 제공한다. 실제 카메라 연결은 open_camera_detector(인지 폴더)로 하고
+run_hw --perception 이 이를 사용한다 (2026-12-02).
+상단 라이다는 open_lidar(인지 폴더)로 열고 run_hw --lidar 가 사용한다 (2026-12-03).
 """
 
 from __future__ import annotations
 
+import importlib
+import math
+import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable, Optional
 
 import numpy as np
@@ -59,42 +64,140 @@ class ParkingRectangle:
         }
 
 
+class TargetNotFound(RuntimeError):
+    """인지 모듈이 주차칸을 찾지 못함 (정해진 횟수 안에 유효한 검출 없음)."""
+
+
 class ParkingPerceptor(Perceptor):
     """인지 모듈 → 목표 자세 어댑터.
 
-    TODO(인지팀 협의):
-    - center_cm이 RC카 상대좌표계와 동일하다는 답변을 받았지만, 원점/축 정합성
-      (특히 y축 방향)은 실측으로 최종 확인 필요.
-    - angle_deg는 이미지 좌표계(시계방향, y 아래쪽) 기준이므로 기본으로 부호를
-      뒤집는다. 인지팀이 이미 CCW로 변환해 준다면 angle_convention="robot" 사용.
+    detect_fn: 호출할 때마다 ParkingRectangle 하나 또는 None(못 찾음)을 돌려주는 함수.
+               인지 perceive.detectParkingTarget(cx)를 연결한다 (open_camera_detector 참고).
+    angle_convention:
+      "robot" = angle_deg가 이미 차량 좌표계(전방 +X에서 CCW) — 인지 2026-12-02 수정본
+      "image" = 이미지 좌표계(시계방향) — 예전 인지 코드, 부호를 뒤집음
+    samples: 유효 검출을 이만큼 모아 합친다 (중심·크기는 중앙값, 축 각도는 2배각 평균).
+    tries:   detect_fn 최대 호출 횟수. 이 안에 samples개를 못 모으면,
+             1개 이상이면 모은 것으로 진행, 0개면 TargetNotFound.
+
+    좌표: center_cm은 차량 중심 기준 X 전방 +, Y 왼쪽 + (인지 수정본에서 Y 부호를 판단에 맞춤).
     """
 
     def __init__(
         self,
-        detect_fn: Callable[[], ParkingRectangle] | None = None,
+        detect_fn: Callable[[], Optional[ParkingRectangle]] | None = None,
         angle_convention: str = "image",
+        samples: int = 1,
+        tries: int = 1,
+        log: Callable[[str], None] | None = None,
     ):
+        if angle_convention not in ("image", "robot"):
+            raise ValueError(f"angle_convention은 image 또는 robot: {angle_convention}")
         self._detect_fn = detect_fn
         self._angle_convention = angle_convention
+        self._samples = max(1, int(samples))
+        self._tries = max(self._samples, int(tries))
+        self._log = log or (lambda _s: None)
+
+    def _to_target(self, rect) -> ParkingTarget | None:
+        """검출 하나 → ParkingTarget. 지면 값이 없거나 NaN이면 None."""
+        if rect is None or rect.center_cm is None:
+            return None
+        x = float(rect.center_cm[0]) / 100.0          # cm → m
+        y = float(rect.center_cm[1]) / 100.0
+        phi = float(rect.angle_deg)
+        if not all(map(math.isfinite, (x, y, phi))):
+            return None
+        if self._angle_convention == "image":
+            phi = -phi  # 이미지 시계방향 → 로봇 CCW
+        # width가 긴 변 = 슬롯 긴 축. angle_deg는 그 방향이므로 phi와 대응
+        slot_len = float(rect.width_cm) / 100.0 if rect.width_cm else None
+        slot_wid = float(rect.height_cm) / 100.0 if rect.height_cm else None
+        return ParkingTarget(x, y, phi, slot_len, slot_wid)
 
     def detect_target(self) -> ParkingTarget:
         if self._detect_fn is None:
             raise NotImplementedError(
-                "실제 인지 모듈 연결 필요: detect_fn을 주입하거나 import 경로 지정"
+                "실제 인지 모듈 연결 필요: detect_fn을 주입하거나 open_camera_detector 사용"
             )
-        rect = self._detect_fn()
-        if rect.center_cm is None:
-            raise RuntimeError("인지 모듈이 center_cm을 제공하지 않음")
-        # cm → m, 좌표계 동일 전제
-        x = float(rect.center_cm[0]) / 100.0
-        y = float(rect.center_cm[1]) / 100.0
-        phi = rect.angle_deg
-        if self._angle_convention == "image":
-            phi = -phi  # 이미지 시계방향 → 로봇 CCW
-        # width_px가 긴 변 = 슬롯 긴 축. angle_deg는 그 방향이므로 phi와 대응
-        slot_len = float(rect.width_cm) / 100.0 if rect.width_cm else None
-        slot_wid = float(rect.height_cm) / 100.0 if rect.height_cm else None
-        return ParkingTarget(x, y, float(phi), slot_len, slot_wid)
+        got: list[ParkingTarget] = []
+        for i in range(self._tries):
+            t = self._to_target(self._detect_fn())
+            if t is None:
+                self._log(f"인지 {i + 1}/{self._tries}: 주차칸 없음")
+                continue
+            self._log(
+                f"인지 {i + 1}/{self._tries}: 중심=({t.x_m:.3f},{t.y_m:.3f}) m "
+                f"축={t.phi_deg:.1f}°"
+            )
+            got.append(t)
+            if len(got) >= self._samples:
+                break
+        if not got:
+            raise TargetNotFound(f"주차칸을 찾지 못함 ({self._tries}회 시도)")
+        return _merge_targets(got)
+
+
+def _merge_targets(ts: list[ParkingTarget]) -> ParkingTarget:
+    """여러 검출 합치기. 축 각도는 180° 주기라 2배각으로 평균한다 (0°와 179°가 같은 축)."""
+    if len(ts) == 1:
+        return ts[0]
+    x = float(np.median([t.x_m for t in ts]))
+    y = float(np.median([t.y_m for t in ts]))
+    c = sum(math.cos(math.radians(2 * t.phi_deg)) for t in ts)
+    s = sum(math.sin(math.radians(2 * t.phi_deg)) for t in ts)
+    phi = (math.degrees(math.atan2(s, c)) / 2.0) % 180.0
+    lens = [t.slot_len_m for t in ts if t.slot_len_m]
+    wids = [t.slot_wid_m for t in ts if t.slot_wid_m]
+    return ParkingTarget(
+        x, y, phi,
+        float(np.median(lens)) if lens else None,
+        float(np.median(wids)) if wids else None,
+    )
+
+
+def open_camera_detector(
+    perception_dir: str | Path, choose: str = "score"
+) -> tuple[Callable[[], object], Callable[[], None]]:
+    """인지 폴더(perceive.py, contour.py, config.yaml, fisheye_params.npz)를 불러와 카메라를 연다.
+
+    반환: (detect_fn, close_fn)
+      detect_fn() → perceive.detectParkingTarget(cx, choose) 결과 (사각형 또는 None)
+      close_fn()  → 카메라 닫기 (반드시 호출)
+    카메라를 못 열면 perceive.initPerceive가 RuntimeError를 낸다.
+    """
+    d = Path(perception_dir).expanduser().resolve()
+    if not (d / "perceive.py").is_file():
+        raise FileNotFoundError(f"인지 코드가 없음: {d / 'perceive.py'}")
+    if str(d) not in sys.path:
+        sys.path.insert(0, str(d))  # perceive.py가 'from contour import ...'로 불러옴
+    perceive = importlib.import_module("perceive")
+    if not hasattr(perceive, "detectParkingTarget"):
+        raise ImportError("perceive.detectParkingTarget 없음: 인지 2026-12-02 수정본이 필요함")
+    cx = perceive.initPerceive()
+
+    def detect():
+        return perceive.detectParkingTarget(cx, choose=choose)
+
+    def close():
+        perceive.destroyPerceive(cx)
+
+    return detect, close
+
+
+def open_lidar(perception_dir: str | Path, log: Callable[[str], None] = print):
+    """인지 폴더의 lidar.py(상단 라이다)를 불러와 연다 (2026-12-03).
+
+    반환: 열린 lidar.Lidar (read_obstacle_scans(), min_scans, close()).
+    lidar.yaml에 라이다 방향(mount.yaw_deg)이 없거나, 포트·데이터가 없으면 RuntimeError.
+    """
+    d = Path(perception_dir).expanduser().resolve()
+    if not (d / "lidar.py").is_file():
+        raise FileNotFoundError(f"라이다 코드가 없음: {d / 'lidar.py'}")
+    if str(d) not in sys.path:
+        sys.path.insert(0, str(d))
+    lidar = importlib.import_module("lidar")
+    return lidar.open_lidar(d / "lidar.yaml", log=log)
 
 
 class StubPerceptor(Perceptor):
