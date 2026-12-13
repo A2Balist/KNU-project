@@ -834,7 +834,7 @@ static void learnLag(void) {
   bool mv = (cur.type == MSG_CMD_MOVE);
   if (!mv && cur.type != MSG_CMD_ROTATE) return;
   if (!mv && !imu_ok) return;
-  if (cur.stop_v < (mv ? 30.0f : 8.0f)) return;
+  if (cur.stop_v < 30.0f) return;   // 12-03: 회전도 30 deg/s 미만이면 학습 안 함 (작은 보정 회전이 학습값을 끌어내림)
   float est = cur.dir * ((mv ? dist_mm : yaw_deg) - cur.stop_meas) / cur.stop_v;
   if (est < 0.0f) est = 0.0f;
   if (est > 0.5f) est = 0.5f;

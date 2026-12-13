@@ -64,7 +64,7 @@
 #define ROT_KFF            1.0f
 #define ROT_KP             2.0f      // 각속도 오차 비례 이득
 #define ROT_KI             4.0f      // 각속도 오차 적분 이득 (1/s)
-#define ROT_LAG_S          0.05f     // 정지 명령 뒤 더 도는 시간 (s) 처음 값. 회전할 때마다 실제로 재서 고쳐 간다
+#define ROT_LAG_S          0.34f     // 정지 명령 뒤 더 도는 시간 (s) 처음 값. 회전할 때마다 실제로 재서 고쳐 간다
 #define ROT_FIX_DEG        2.0f      // 멈춘 뒤 덜 돈 양이 이보다 크면 같은 방향으로 마저 돎 (C-NF-05). 지나친 건 되돌리지 않음
 #define ROT_FIX_MAX        2         // 마저 돌기 최대 횟수
 #define ROT_FIX_DPS        10.0f     // 마저 돌 때 각속도 (deg/s)
