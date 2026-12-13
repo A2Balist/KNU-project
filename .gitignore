@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+# 빌드 결과 (mega_pi/pi: make)
+mega_pi/pi/mcu_bridge
+mega_pi/pi/rc_console
+*.o
+# 실행 기록·캡처
+*.log
+logs/
+captures/
