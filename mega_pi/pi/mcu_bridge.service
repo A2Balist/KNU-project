@@ -1,0 +1,11 @@
+[Unit]
+Description=RC control bridge (Mega <-> judgement module)
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/mcu_bridge --port 5000 --client-timeout 500
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
